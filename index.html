@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V2G Europe Dashboard</title>
+<meta name="claude:search" content="Interactive dashboard of the vehicle-to-grid market in five European countries: the Netherlands, Germany, France, the United Kingdom and Denmark. Filter by country, scenario and year to see TAM, SAM and SOM, revenue by value stream, the funnel from total to obtainable market and V2G vehicles by class. Navy header, orange highlight, bar and column charts, data table.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a newspaper graphics desk briefing an investor: finding first, calm, exact.
+   IDEA: an energy-market terminal; one switchboard of filters drives every panel.
+   PICTURE: the obtainable-market ranking (or the country's growth columns) fills the first screen.
+   COLOUR and TYPE: navy field, white panels, one orange accent for the selected country; blue/aqua/yellow for value streams. Source Sans 3.
+   LAYOUT: header band with filters, KPI row, main chart + funnel, then streams, vehicles, scenarios, table. */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f5,#0f1b23);--panel:light-dark(#ffffff,#172833);--ink:light-dark(#1b262c,#e9eef1);--mut:light-dark(#5f6b73,#9fb0ba);--line:light-dark(#e3e8ec,#2a3d49);--navy:#1e3a4c;--teal:light-dark(#2a7f8f,#4fa9b8);--orange:#e8711c;--grey:light-dark(#c3ccd2,#4a5b66);--arb:light-dark(#257de0,#338ced);--anc:light-dark(#00b894,#00a888);--dem:light-dark(#f2a600,#d28e05)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",Arial,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#fff;padding:22px max(4vw,16px) 18px}
+header h1{margin:0;font-size:clamp(24px,3.2vw,36px);line-height:1.1;text-wrap:balance}
+header p{margin:6px 0 0;color:#c2d2dc;font-size:15px}
+.ctrl{display:flex;flex-wrap:wrap;gap:14px 22px;margin-top:16px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.seg span{font-size:13px;color:#c2d2dc;margin-right:6px}
+.seg button{font:600 15px "Source Sans 3",Arial;min-height:40px;padding:6px 13px;border-radius:8px;border:1px solid #3d6178;background:#26465a;color:#e6eef3;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--navy);border-color:#fff}
+.seg button:focus-visible,.tog:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.tog{display:flex;align-items:center;gap:8px;font-size:14px;color:#e6eef3;cursor:pointer;min-height:40px}.tog input{width:20px;height:20px;accent-color:var(--orange)}
+main{padding:20px max(4vw,16px) 40px;max-width:1400px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.card{background:var(--panel);border-radius:12px;padding:18px 20px;box-shadow:0 1px 3px rgba(20,40,60,.08)}
+.kpi .l{font-size:13px;color:var(--mut)}.kpi .v{font-size:clamp(28px,3vw,38px);font-weight:700;line-height:1.1;margin-top:4px;white-space:nowrap}.kpi .n{font-size:13px;color:var(--mut);margin-top:4px}
+.kpi.hi{background:var(--navy);color:#fff}.kpi.hi .l,.kpi.hi .n{color:#c2d2dc}
+.row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;margin-top:16px}
+h2{margin:0;font-size:18px;line-height:1.25}.cap{font-size:13px;color:var(--mut);margin:2px 0 12px}
+.bars .b{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;cursor:pointer;border-radius:6px}
+.bars .b:hover{background:light-dark(#f4f7f9,#1d3340)}.bars .nm{font-size:15px;text-align:right}
+.track{position:relative;height:30px}.fill{position:absolute;left:0;top:3px;bottom:3px;border-radius:0 5px 5px 0;background:var(--grey)}
+.fill.sel{background:var(--orange)}.rng{position:absolute;top:14px;height:2px;background:var(--mut);opacity:.6}
+.val{position:absolute;top:4px;font-size:14px;font-weight:700;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-bottom:8px}.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.stk{display:grid;grid-template-columns:130px minmax(0,1fr) 64px;gap:10px;align-items:center;padding:5px 0}
+.stk .bar{display:flex;height:26px;gap:2px}.stk .bar div{height:100%}.stk .bar div:last-child{border-radius:0 4px 4px 0}.stk .t{font-size:14px;font-weight:700;text-align:right;white-space:nowrap}
+.fun .f{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;margin:10px 0}.fun .k{font-weight:700}
+.fun .fb{height:40px;border-radius:5px;display:flex;align-items:center;padding:0 12px;color:#fff;font-weight:700;white-space:nowrap;min-width:fit-content}
+.fun .p{font-size:13px;color:var(--mut);margin-left:62px;margin-top:-6px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mut);font-size:13px}
+tr.sel td{background:light-dark(#fcebdd,#3a2a1c);font-weight:700}
+.scroll{overflow-x:auto}.note{font-size:13px;color:var(--mut);margin-top:10px}
+details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+#tip{position:fixed;pointer-events:none;background:var(--navy);color:#fff;font-size:13px;line-height:1.45;padding:8px 10px;border-radius:6px;box-shadow:0 3px 10px rgba(0,0,0,.25);opacity:0;transition:opacity .12s;z-index:9;max-width:260px}
+footer{font-size:13px;color:var(--mut);padding:0 max(4vw,16px) 30px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){.row{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.bars .b,.stk{grid-template-columns:86px minmax(0,1fr)}.stk .t{display:none}.bars .nm,.stk .nm{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.fill,.stk .bar div,.fun .fb{transition:width .35s ease}}
+</style></head><body>
+<header>
+<h1 id="title">V2G market sizing · Europe</h1>
+<p id="sub">Fuse Power Management · Team Europe · five-country market, USD million per year, gross revenue</p>
+<div class="ctrl">
+<div class="seg" id="fc"><span>Country</span></div>
+<div class="seg" id="fs"><span>Scenario</span></div>
+<div class="seg" id="fy"><span>Year</span></div>
+<label class="tog"><input type="checkbox" id="fcarb"> Show carbon price upside (not in TAM)</label>
+</div></header>
+<main>
+<section class="kpis" id="kpis"></section>
+<section class="row">
+<div class="card"><h2 id="m1t"></h2><div class="cap" id="m1c"></div><div id="m1"></div></div>
+<div class="card"><h2>From TAM to what Fuse could win</h2><div class="cap" id="fcap"></div><div class="fun" id="fun"></div>
+<div class="note">The three values are narrowing stages of one market, not amounts to add. Bars are drawn to scale, with a minimum width so the SOM stays visible.</div></div>
+</section>
+<section class="row">
+<div class="card"><h2 id="s1t">TAM by value stream</h2><div class="cap" id="s1c"></div>
+<div class="legend"><span><i style="background:var(--arb)"></i>Energy arbitrage</span><span><i style="background:var(--anc)"></i>Ancillary services</span><span><i style="background:var(--dem)"></i>Demand charge reduction</span></div><div id="s1"></div></div>
+<div class="card"><h2>V2G vehicles by class</h2><div class="cap" id="vcap"></div><div class="bars" id="veh"></div>
+<div class="note">Bidirectional and enrolled. Orange = commercial fleets in the SOM (medium, heavy, buses); grey = light duty, in the TAM and SAM only.</div></div>
+</section>
+<section class="card" style="margin-top:16px"><h2>Scenario range by country</h2><div class="cap" id="tcap"></div><div class="scroll"><table id="tab"></table></div>
+<details><summary>Definitions and sources</summary><div class="note" style="margin-top:0">
+<p><b>TAM</b>: gross annual revenue from every V2G vehicle in four value streams (energy arbitrage, ancillary services, demand charge reduction, carbon). Carbon = 0 in the TAM: no scheme pays a vehicle per tonne when it discharges.</p>
+<p><b>SAM</b>: what passes Fuse's four filters: aggregation, minimum bid, metering and telemetry, charger availability. Taxes and grid fees are costs from their start date, not filters.</p>
+<p><b>SOM</b>: Fuse as an aggregator for commercial fleets (vans, trucks, buses): 1 / 3 / 6% of their SAM in the low, base and high scenarios.</p>
+<p><b>Common parameters</b>: USD 1.13 per EUR (ECB 2025); FCR price EUR 8 / 12 / 16 per MW-h for the shared FCR Cooperation auction; aggregator fee 20 / 25 / 30%. Country data come from each country's Sources sheet (statistics agencies, grid operators and regulators); team estimates are marked [A] in the workbook.</p>
+<p><b>Carbon upside</b>: memo line at the EU ETS price (UK ETS for the UK), shown only when the toggle is on. It is not part of the TAM.</p></div></details>
+</section>
+</main>
+<footer>Source: Team Europe combined V2G framework (Netherlands, Germany, France, United Kingdom, Denmark), December 2026. Lissette Diaz, Sandeep Kaur, Mandeep Kaur, Juliana Gyamfua and Dike Liu · ALY6400, Northeastern University.</footer>
+<div id="tip" role="tooltip"></div>
+<script>
+{
+const D={"1":{"NL":{"tam":{"arb":[0.0327,0.3533,2.7244,7.9289],"anc":[0.1816,5.1553,5.1553,5.1553],"dem":[0.004,0.1925,0.8681,2.3577]},"sam":{"arb":[0.0238,0.2714,2.094,6.096],"anc":[0.1319,3.7528,3.7539,3.7543],"dem":[0.0032,0.154,0.6944,1.8861]},"som":{"arb":[0.0,0.0017,0.0133,0.0387],"anc":[0.0001,0.0041,0.0042,0.0042],"dem":[0.0,0.0015,0.0069,0.0189]},"carbon":[0.0097,0.6677,5.0739,14.6907],"veh":[[578,21740,94686,253838],[36,1759,7968,21703],[2,107,492,1346],[2,39,133,303]],"bev":[633636,2303104,4140862,6159778]},"DE":{"tam":{"arb":[0.0016,1.9449,5.1906,13.2996],"anc":[0.0095,3.8813,31.4783,34.9921],"dem":[0.0029,0.9583,5.6691,17.3519]},"sam":{"arb":[0.0006,1.1081,3.7492,9.6335],"anc":[0.0025,2.2206,22.5911,25.1161],"dem":[0.0022,0.7187,4.2518,13.0139]},"som":{"arb":[0.0,0.0018,0.0102,0.0315],"anc":[0.0,0.004,0.0326,0.0368],"dem":[0.0,0.0072,0.0425,0.1301]},"carbon":[0.0032,1.2923,7.9129,24.3065],"veh":[[101,42104,257420,788193],[4,1907,12348,39864],[2,539,3211,9865],[0,79,475,1460]],"bev":[2148772,7621572,13122291,18652927]},"FR":{"tam":{"arb":[0.0392,0.3441,4.5734,13.483],"anc":[0.5988,22.5463,23.4258,24.9862],"dem":[0.0079,0.4886,2.174,5.7846]},"sam":{"arb":[0.0262,0.237,3.1511,9.2932],"anc":[0.4004,15.1028,15.6988,16.7493],"dem":[0.0055,0.342,1.5218,4.0492]},"som":{"arb":[0.0,0.0016,0.0219,0.0654],"anc":[0.0005,0.0219,0.0241,0.0267],"dem":[0.0001,0.0034,0.0152,0.0405]},"carbon":[0.002,0.0892,1.1542,3.3385],"veh":[[903,42158,175147,446625],[102,4623,19479,50688],[2,401,1972,5452],[2,94,374,937]],"bev":[1552750,4748742,7962063,11193369]},"UK":{"tam":{"arb":[0.0003,0.0368,0.3618,2.8417],"anc":[0.0355,5.7942,21.3123,35.9781],"dem":[0.0017,0.3549,1.8309,5.2248]},"sam":{"arb":[0.0001,0.0249,0.2578,2.0247],"anc":[0.0185,3.9876,15.3334,25.8924],"dem":[0.0013,0.2662,1.3732,3.9186]},"som":{"arb":[0,0,0,0],"anc":[0.0,0.0077,0.0297,0.0516],"dem":[0.0,0.0027,0.0137,0.0392]},"carbon":[0.0023,0.3192,3.1579,11.9214],"veh":[[434,61056,294933,812536],[28,5551,28733,82610],[0,148,809,2334],[2,219,988,2604]],"bev":[1859000,6566108,11294250,16044271]},"DK":{"tam":{"arb":[0,0.1426,0.9079,2.6464],"anc":[0.0069,0.5642,0.6892,0.8141],"dem":[0,0.0227,0.1331,0.3409]},"sam":{"arb":[0,0.0713,0.4539,1.3232],"anc":[0.0027,0.3194,0.3923,0.4689],"dem":[0,0.017,0.0998,0.2557]},"som":{"arb":[0,0,0,0],"anc":[0.0,0.0007,0.0007,0.0008],"dem":[0,0.0002,0.001,0.0026]},"carbon":[0,0.0963,0.9037,2.7719],"veh":[[19,10152,64641,188422],[10,1098,4965,12194],[0,36,394,1587],[0,22,120,333]],"bev":[565766,1263617,1964610,2531705]}},"2":{"NL":{"tam":{"arb":[0.0266,1.1593,9.6802,30.2315],"anc":[0.3128,11.7836,11.7836,11.7836],"dem":[0.0043,0.401,2.091,6.1927]},"sam":{"arb":[0.0194,0.8811,7.3637,23.0039],"anc":[0.2273,8.5838,8.5867,8.5878],"dem":[0.0034,0.3208,1.6728,4.9542]},"som":{"arb":[0.0,0.0139,0.1182,0.3711],"anc":[0.0006,0.0299,0.0308,0.0311],"dem":[0.0001,0.0096,0.0502,0.1486]},"carbon":[0.0067,1.4729,12.1426,37.7515],"veh":[[581,39919,200595,586044],[36,3458,18089,53686],[2,219,1158,3453],[2,64,251,618]],"bev":[636773,2769130,5226843,8047505]},"DE":{"tam":{"arb":[0.0035,7.1557,23.1997,65.2205],"anc":[0.0215,17.2551,65.4528,65.4528],"dem":[0.0032,2.5166,16.6595,54.2028]},"sam":{"arb":[0.0012,4.1185,16.7936,47.3401],"anc":[0.0057,9.9871,47.0708,47.0884],"dem":[0.0024,1.8874,12.4946,40.6521]},"som":{"arb":[0.0,0.0248,0.1583,0.5223],"anc":[0.0001,0.066,0.2614,0.272],"dem":[0.0001,0.0566,0.3748,1.2196]},"carbon":[0.0043,3.4742,22.6817,72.2166],"veh":[[102,80083,518050,1635663],[4,4741,33821,115043],[2,1309,8729,28481],[0,176,1178,3909]],"bev":[2155479,8611773,15318871,22288706]},"FR":{"tam":{"arb":[0.0313,1.3409,16.2965,50.777],"anc":[0.8623,50.6728,60.0689,81.3291],"dem":[0.0079,0.9758,5.0091,14.5225]},"sam":{"arb":[0.021,0.9187,11.1723,34.8255],"anc":[0.5767,33.9553,40.2694,54.5373],"dem":[0.0055,0.683,3.5063,10.1657]},"som":{"arb":[0.0001,0.0162,0.2011,0.6353],"anc":[0.0019,0.1547,0.1941,0.2721],"dem":[0.0002,0.0205,0.1052,0.305]},"carbon":[0.0013,0.2453,2.9162,8.9483],"veh":[[908,79794,383206,1066349],[102,8784,42893,121948],[2,876,4878,14575],[2,175,809,2213]],"bev":[1560510,5820056,10317470,15063562]},"UK":{"tam":{"arb":[0.0015,0.2687,6.0233,33.7004],"anc":[0.0442,10.9392,36.87,78.2629],"dem":[0.0034,1.3182,7.4425,22.3611]},"sam":{"arb":[0.0007,0.1814,4.2916,24.1498],"anc":[0.0231,7.5499,26.568,56.4179],"dem":[0.0026,0.9887,5.5819,16.7708]},"som":{"arb":[0,0,0,0.0829],"anc":[0.0001,0.0498,0.1788,0.3933],"dem":[0.0001,0.0297,0.1675,0.5031]},"carbon":[0.0019,0.3598,8.1494,30.5549],"veh":[[434,92610,481687,1385082],[28,9260,52301,158635],[0,370,2170,6527],[2,399,2026,5720]],"bev":[1859000,7510123,13371029,19449543]},"DK":{"tam":{"arb":[0,0.2267,1.5015,4.5122],"anc":[0.0118,2.2023,2.8428,3.5369],"dem":[0,0.0172,0.2057,0.5344]},"sam":{"arb":[0,0.1134,0.7507,2.2561],"anc":[0.0047,1.3125,1.6449,1.9939],"dem":[0,0.0129,0.1543,0.4008]},"som":{"arb":[0,0,0,0],"anc":[0.0001,0.0103,0.0107,0.0121],"dem":[0,0.0004,0.0046,0.012]},"carbon":[0,0.0565,1.0471,3.4643],"veh":[[19,11968,79252,238168],[10,1675,7556,18933],[0,82,746,2661],[0,30,187,548]],"bev":[565766,1516000,2450372,3253873]}},"3":{"NL":{"tam":{"arb":[0.0138,3.225,27.0993,88.8169],"anc":[0.4715,24.0583,24.0583,24.0583],"dem":[0.0077,1.2594,7.2985,23.0233]},"sam":{"arb":[0.01,2.4332,20.4626,67.0846],"anc":[0.3426,17.5345,17.5407,17.5428],"dem":[0.0061,1.0076,5.8388,18.4187]},"som":{"arb":[0.0001,0.0667,0.5707,1.8818],"anc":[0.0019,0.1275,0.1312,0.1325],"dem":[0.0004,0.0605,0.3503,1.1051]},"carbon":[0.0044,4.2436,35.2892,115.2404],"veh":[[584,66436,371223,1155695],[36,6042,35101,110911],[2,391,2299,7295],[2,97,421,1104]],"bev":[639910,3260627,6419453,10200044]},"DE":{"tam":{"arb":[0.0079,17.6172,88.1619,270.3915],"anc":[0.0384,48.6373,116.3045,116.3045],"dem":[0.0042,5.8647,41.4975,140.8719]},"sam":{"arb":[0.0023,10.1557,63.6372,195.4792],"anc":[0.0102,28.3369,83.7448,83.794],"dem":[0.0031,4.3985,31.1232,105.6539]},"som":{"arb":[0.0001,0.1258,0.9862,3.3903],"anc":[0.0003,0.4124,1.0534,1.1124],"dem":[0.0002,0.2639,1.8674,6.3392]},"carbon":[0.0071,9.1201,70.2468,228.8317],"veh":[[102,127614,852010,2738689],[4,8756,66139,233351],[2,2341,16575,56188],[0,316,2286,8002]],"bev":[2160149,9086781,16453191,24289834]},"FR":{"tam":{"arb":[0.0149,5.4528,57.0923,183.9581],"anc":[1.3128,97.8229,135.8287,228.2662],"dem":[0.0079,1.7224,9.8125,30.2874]},"sam":{"arb":[0.0099,3.7026,38.7906,125.0397],"anc":[0.878,65.5663,91.0794,153.1054],"dem":[0.0056,1.2057,6.8687,21.2012]},"som":{"arb":[0.0001,0.0918,0.989,3.2491],"anc":[0.0059,0.6169,0.904,1.57],"dem":[0.0003,0.0723,0.4121,1.2721]},"carbon":[0.0008,0.8517,8.8034,28.1107],"veh":[[912,135705,725493,2153001],[103,14980,81560,247452],[2,1634,9969,31547],[2,294,1517,4437]],"bev":[1568269,6951012,12909581,19491497]},"UK":{"tam":{"arb":[0.0014,0.2019,19.3591,173.3658],"anc":[0.0746,22.5591,68.1739,145.4009],"dem":[0.0052,2.883,17.0541,52.5623]},"sam":{"arb":[0.0007,0.1363,13.7934,124.355],"anc":[0.0389,15.6066,49.1841,104.9419],"dem":[0.0039,2.1623,12.7906,39.4218]},"som":{"arb":[0,0,0,0.9982],"anc":[0.0004,0.2275,0.7322,1.6125],"dem":[0.0002,0.1297,0.7674,2.3653]},"carbon":[0.001,0.1505,14.6045,57.5281],"veh":[[434,115738,629389,1862282],[28,12330,72691,225976],[0,636,3880,11934],[2,596,3274,9697]],"bev":[1859000,8081238,14719485,21796375]},"DK":{"tam":{"arb":[0,0,3.265,10.2909],"anc":[0.017,5.2754,7.109,9.1323],"dem":[0,0,0.2712,0.7009]},"sam":{"arb":[0,0,1.502,4.6651],"anc":[0.0067,3.2435,4.1606,5.0986],"dem":[0,0,0.2034,0.5257]},"som":{"arb":[0,0,0.0106,0.0343],"anc":[0.0002,0.06,0.06,0.0684],"dem":[0,0,0.0122,0.0315]},"carbon":[0,0,1.1419,3.9407],"veh":[[19,13334,92780,276882],[10,2308,9874,24765],[0,127,1045,3481],[0,41,271,768]],"bev":[565766,1718762,2898200,3823701]}}};
+const NM={NL:'Netherlands',DE:'Germany',FR:'France',UK:'United Kingdom',DK:'Denmark'},CC=['NL','DE','FR','UK','DK'];
+const YR=['2025','2030','2035','2040'],SC={1:'Low',2:'Base',3:'High'},ST=[['arb','Energy arbitrage','--arb'],['anc','Ancillary services','--anc'],['dem','Demand charge reduction','--dem']];
+const CL=['Light duty','Medium duty','Heavy duty','Buses'];
+let st={c:'ALL',s:'2',y:3,carb:false};
+try{const v=JSON.parse(localStorage.getItem('v2gdash')||'null');if(v&&v.s)st=Object.assign(st,v)}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const m=v=>v>=100?v.toLocaleString('en-US',{maximumFractionDigits:0}):v>=10?v.toFixed(1):v>=1?v.toFixed(2):v.toFixed(2);
+const sum=(o,y)=>ST.reduce((a,[k])=>a+o[k][y],0);
+const cs=()=>st.c==='ALL'?CC:[st.c];
+const tot=(lvl,s,y,list)=>list.reduce((a,c)=>a+sum(D[s][c][lvl],y),0);
+const veh=(s,y,list)=>[0,1,2,3].map(i=>list.reduce((a,c)=>a+D[s][c].veh[i][y],0));
+function seg(id,items,key){$(id).insertAdjacentHTML('beforeend',items.map(([v,l])=>`<button data-k="${key}" data-v="${v}">${esc(l)}</button>`).join(''))}
+seg('fc',[['ALL','All five'],...CC.map(c=>[c,c==='UK'?'UK':NM[c]])],'c');seg('fs',[['1','Low'],['2','Base'],['3','High']],'s');seg('fy',YR.map((y,i)=>[i,y]),'y');
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;st[k]=k==='y'?+b.dataset.v:b.dataset.v;render()}));
+$('fcarb').addEventListener('change',e=>{st.carb=e.target.checked;render()});
+function render(){
+ try{localStorage.setItem('v2gdash',JSON.stringify(st))}catch(e){}
+ document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.k==='y'?+b.dataset.v:b.dataset.v)==st[b.dataset.k])));
+ $('fcarb').checked=st.carb;
+ const s=st.s,y=st.y,L=cs(),yr=YR[y],sn=SC[s];
+ const T=tot('tam',s,y,L),SA=tot('sam',s,y,L),SO=tot('som',s,y,L),V=veh(s,y,L).reduce((a,b)=>a+b,0);
+ const all=tot('som',s,y,CC);
+ // title (finding)
+ if(st.c==='ALL'){const top=CC.slice().sort((a,b)=>sum(D[s][b].som,y)-sum(D[s][a].som,y))[0];
+  $('title').textContent=all>0?`${NM[top]} holds ${Math.round(sum(D[s][top].som,y)/all*100)}% of Fuse's obtainable V2G market in ${yr}`:`No obtainable market yet in ${yr}`;}
+ else{const t30=tot('tam',s,1,L),t40=tot('tam',s,3,L);$('title').textContent=`${NM[st.c]}: TAM grows from $${m(t30)}M in 2030 to $${m(t40)}M in 2040 (${sn.toLowerCase()} scenario)`}
+ $('sub').textContent=`Fuse Power Management · Team Europe · ${st.c==='ALL'?'five countries':NM[st.c]} · ${sn} scenario · ${yr} · USD million per year, gross revenue`;
+ // KPIs
+ const pv=y>0?y-1:null;const ch=(a,b)=>pv===null||b===0?'':` · ×${(a/b).toFixed(1)} vs ${YR[pv]}`;
+ const k=[['TAM',`$${m(T)}M`,`All V2G vehicles${ch(T,tot('tam',s,pv??0,L))}`],['SAM',`$${m(SA)}M`,`${T?Math.round(SA/T*100):0}% of TAM passes the four filters`],
+  ['SOM',`$${m(SO)}M`,`Range $${m(tot('som','1',y,L))}M – $${m(tot('som','3',y,L))}M (low–high)`,1],['V2G vehicles',V>=1e6?`${(V/1e6).toFixed(2)}M`:`${Math.round(V/1000)}k`,'Bidirectional and enrolled']];
+ if(st.carb){const cb=L.reduce((a,c)=>a+D[s][c].carbon[y],0);k[0][2]=`+ $${m(cb)}M carbon upside (memo, not in TAM)`}
+ $('kpis').innerHTML=k.map(([l,v,n,h])=>`<div class="card kpi${h?' hi':''}"><div class="l">${l} ${yr}</div><div class="v">${v}</div><div class="n">${esc(n)}</div></div>`).join('');
+ // main chart
+ if(st.c==='ALL'){
+  $('m1t').textContent=`SOM ${yr} by country`;$('m1c').textContent=`USD million per year · ${sn} scenario · low–high range in brackets · click a country to open it`;
+  const rows=CC.map(c=>({c,v:sum(D[s][c].som,y),lo:sum(D['1'][c].som,y),hi:sum(D['3'][c].som,y)})).sort((a,b)=>b.v-a.v);
+  const mx=Math.max(...rows.map(r=>r.v),1e-9);const top=rows[0].c;
+  $('m1').className='bars';$('m1').innerHTML=rows.map(r=>{const w=Math.max(r.v/mx*72,0.4);return `<div class="b" data-c="${r.c}" data-tip="${esc(NM[r.c])} · ${yr} · ${sn}<br>SOM: $${m(r.v)}M<br>Low $${m(r.lo)}M · High $${m(r.hi)}M"><div class="nm">${esc(NM[r.c])}</div><div class="track"><div class="fill${r.c===top?' sel':''}" style="width:${w}%"></div><div class="val" style="left:calc(${w}% + 8px)">$${m(r.v)}M <span style="font-weight:400;color:var(--mut)">(${m(r.lo)}–${m(r.hi)})</span></div></div></div>`}).join('');
+  $('m1').querySelectorAll('.b').forEach(b=>b.addEventListener('click',()=>{st.c=b.dataset.c;render()}));
+ }else{
+  $('m1t').textContent='TAM by value stream, 2025–2040';$('m1c').textContent=`USD million per year · ${sn} scenario · selected year highlighted`;
+  $('m1').className='fig';$('m1').innerHTML='<svg id="g"></svg>';drawCols();
+ }
+ // funnel
+ $('fcap').textContent=`${st.c==='ALL'?'Five countries':NM[st.c]} · ${yr} · ${sn} scenario`;
+ const fx=[['TAM',T,'var(--navy)'],['SAM',SA,'var(--teal)'],['SOM',SO,'var(--orange)']];
+ $('fun').innerHTML=fx.map(([k2,v,c],i)=>`<div class="f"><div class="k">${k2}</div><div><div class="fb" style="width:${T?Math.max(v/T*100,0):0}%;background:${c}" data-tip="${k2} ${yr}: $${m(v)}M">$${m(v)}M</div></div></div>${i?`<div class="p">${fx[i-1][1]?(v/fx[i-1][1]*100).toFixed(1):0}% of ${fx[i-1][0]}</div>`:''}`).join('');
+ // streams by country
+ $('s1t').textContent=st.c==='ALL'?`TAM ${yr} by value stream and country`:`${NM[st.c]}: TAM, SAM and SOM ${yr} by value stream`;
+ $('s1c').textContent=`USD million per year · ${sn} scenario · carbon = 0 in every country`;
+ const srows=st.c==='ALL'?CC.map(c=>[NM[c],D[s][c].tam]).sort((a,b)=>sum(b[1],y)-sum(a[1],y)):[['TAM',D[s][st.c].tam],['SAM',D[s][st.c].sam],['SOM',D[s][st.c].som]];
+ const smx=Math.max(...srows.map(r=>sum(r[1],y)),1e-9);
+ $('s1').innerHTML=srows.map(([n,o])=>{const t=sum(o,y);return `<div class="stk"><div class="nm" style="text-align:right">${esc(n)}</div><div class="bar" style="width:${t/smx*100}%">${ST.map(([k2,l,v])=>o[k2][y]>0?`<div style="flex:${o[k2][y]};background:var(${v})" data-tip="${esc(n)} · ${l}<br>$${m(o[k2][y])}M (${t?Math.round(o[k2][y]/t*100):0}%)"></div>`:'').join('')}</div><div class="t">$${m(t)}M</div></div>`}).join('');
+ // vehicles
+ const vv=veh(s,y,L),vmx=Math.max(...vv,1);$('vcap').textContent=`${st.c==='ALL'?'Five countries':NM[st.c]} · ${yr} · ${sn} scenario`;
+ $('veh').innerHTML=vv.map((v,i)=>`<div class="b" style="cursor:default" data-tip="${CL[i]}: ${v.toLocaleString('en-US')} vehicles"><div class="nm">${CL[i]}</div><div class="track"><div class="fill${i?' sel':''}" style="width:${Math.max(v/vmx*80,0.4)}%"></div><div class="val" style="left:calc(${Math.max(v/vmx*80,0.4)}% + 8px)">${v>=1e6?(v/1e6).toFixed(2)+'M':v>=1000?Math.round(v/1000)+'k':v}</div></div></div>`).join('');
+ // table
+ $('tcap').textContent=`USD million per year · ${yr} · low / base / high`;
+ const hd=`<tr><th>Country</th><th>TAM low</th><th>TAM base</th><th>TAM high</th><th>SAM base</th><th>SOM low</th><th>SOM base</th><th>SOM high</th></tr>`;
+ const rowf=(n,c,cls)=>`<tr class="${cls}"><td>${esc(n)}</td>${[['tam','1'],['tam','2'],['tam','3'],['sam','2'],['som','1'],['som','2'],['som','3']].map(([l,x])=>`<td>${m(tot(l,x,y,c))}</td>`).join('')}</tr>`;
+ $('tab').innerHTML=hd+CC.map(c=>rowf(NM[c],[c],st.c===c?'sel':'')).join('')+rowf('Five countries',CC,st.c==='ALL'?'sel':'');
+}
+function drawCols(){const s=$('g');if(!s)return;const W=s.clientWidth,H=s.clientHeight,L=44,B=30,T=24,R=8,pw=W-L-R,ph=H-B-T,o=D[st.s][st.c].tam;
+ const tots=YR.map((_,i)=>sum(o,i)),mx=Math.max(...tots,1e-9)*1.1;const step=mx>150?50:mx>60?20:mx>20?5:mx>5?1:0.5;let g='';
+ for(let t=0;t<=mx;t+=step){const yy=T+ph-ph*t/mx;g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line)"/>${W>520?`<text x="${L-8}" y="${yy+4}" text-anchor="end" font-size="12" fill="var(--mut)">${+t.toFixed(1)}</text>`:''}`}
+ const slot=pw/4,bw=Math.min(slot*0.55,90);
+ YR.forEach((yr,i)=>{const x=L+i*slot+(slot-bw)/2;let yb=T+ph;ST.forEach(([k,l,v])=>{const h=ph*o[k][i]/mx;if(h>0.4){g+=`<rect x="${x}" y="${yb-h}" width="${bw}" height="${Math.max(h-2,0.4)}" fill="var(${v})" opacity="${i===st.y?1:0.45}" data-tip="${yr} · ${l}<br>$${m(o[k][i])}M"/>`}yb-=h});
+  g+=`<text x="${x+bw/2}" y="${T+ph+20}" text-anchor="middle" font-size="14" font-weight="${i===st.y?700:400}" fill="var(--ink)">${yr}</text><text x="${x+bw/2}" y="${yb-7}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">$${m(tots[i])}M</text>`});
+ s.innerHTML=g}
+const ro=new ResizeObserver(()=>{if(st.c!=='ALL')drawCols()});ro.observe(document.body);
+const tip=$('tip');document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.style.opacity=0;return}tip.innerHTML=t.dataset.tip;tip.style.opacity=1;
+ const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),yy=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8);tip.style.left=x+'px';tip.style.top=yy+'px'});
+render();
+}
+</script></body></html>

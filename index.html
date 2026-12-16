@@ -73,7 +73,7 @@ footer{font-size:13px;color:var(--mut);padding:0 max(4vw,16px) 30px;max-width:14
 </section>
 <section class="row">
 <div class="card"><h2 id="s1t">TAM by value stream</h2><div class="cap" id="s1c"></div>
-<div class="legend"><span><i style="background:var(--arb)"></i>Energy arbitrage</span><span><i style="background:var(--anc)"></i>Ancillary services</span><span><i style="background:var(--dem)"></i>Demand charge reduction</span></div><div id="s1"></div></div>
+<div class="legend"><span><i style="background:var(--arb)"></i>Energy arbitrage</span><span><i style="background:var(--anc)"></i>Ancillary services</span><span><i style="background:var(--dem)"></i>Demand charge reduction</span><span id="cbleg" style="display:none"><i style="background:repeating-linear-gradient(135deg,transparent 0 3px,var(--line) 3px 5px);border:2px dashed var(--mut);box-sizing:border-box"></i>Carbon upside (not in TAM)</span></div><div id="s1"></div></div>
 <div class="card"><h2>V2G vehicles by class</h2><div class="cap" id="vcap"></div><div class="bars" id="veh"></div>
 <div class="note">Bidirectional and enrolled. Orange = commercial fleets in the SOM (vans, trucks, buses), or the vehicle type selected in the filter. Light duty is in the TAM and SAM only.</div></div>
 </section>
@@ -117,7 +117,7 @@ $('fcarb').addEventListener('change',e=>{st.carb=e.target.checked;render()});
 function render(){
  try{localStorage.setItem('v2gdash',JSON.stringify(st))}catch(e){}
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.k==='y'?+b.dataset.v:b.dataset.v)==st[b.dataset.k])));
- $('fcarb').checked=st.carb;
+ $('fcarb').checked=st.carb;$('cbleg').style.display=st.carb?'':'none';
  const s=st.s,y=st.y,L=cs(),yr=YR[y],sn=SC[s];
  const T=tot('tam',s,y,L),SA=tot('sam',s,y,L),SO=tot('som',s,y,L),V=VI[st.v].reduce((a,i)=>a+veh(s,y,L)[i],0);
  const all=tot('som',s,y,CC);

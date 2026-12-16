@@ -40,6 +40,8 @@ h2{margin:0;font-size:18px;line-height:1.25}.cap{font-size:13px;color:var(--mut)
 .stk .bar{display:flex;height:26px;gap:2px}.stk .bar div{height:100%}.stk .bar div:last-child{border-radius:0 4px 4px 0}.stk .t{font-size:14px;font-weight:700;text-align:right;white-space:nowrap}
 .fun .f{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;margin:10px 0}.fun .k{font-weight:700}
 .fun .fb{height:40px;border-radius:5px;display:flex;align-items:center;padding:0 12px;color:#fff;font-weight:700;white-space:nowrap;min-width:fit-content}
+.stk .bar div.cb{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--line) 4px 6px);border:2px dashed var(--mut);border-radius:0 4px 4px 0}
+.kpi .n.cbn{color:var(--ink);font-weight:600}
 .fun .p{font-size:13px;color:var(--mut);margin-left:62px;margin-top:-6px}
 table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mut);font-size:13px}
 tr.sel td{background:light-dark(#fcebdd,#3a2a1c);font-weight:700}
@@ -62,7 +64,7 @@ footer{font-size:13px;color:var(--mut);padding:0 max(4vw,16px) 30px;max-width:14
 <label class="tog"><input type="checkbox" id="fcarb"> Show carbon price upside (not in TAM)</label>
 </div></header>
 <main>
-<div class="note" id="vnote" style="display:none;margin:0 0 12px">Vehicle-type view: the model calculates each value stream for the whole fleet. We split it by type with each type's share of V2G battery capacity (arbitrage) and charger power (ancillary services, demand charges), keeping the model's SAM and SOM totals. Light duty is outside the SOM. These are estimates.</div>
+<div class="note" id="vnote" style="display:none;margin:0 0 12px">Vehicle-type view: the model calculates each value stream for the whole fleet. We split it by type with each type's share of V2G battery capacity (arbitrage and the carbon upside) and charger power (ancillary services, demand charges), keeping the model's SAM and SOM totals. Light duty is outside the SOM. These are estimates.</div>
 <section class="kpis" id="kpis"></section>
 <section class="row">
 <div class="card"><h2 id="m1t"></h2><div class="cap" id="m1c"></div><div id="m1"></div></div>
@@ -81,7 +83,7 @@ footer{font-size:13px;color:var(--mut);padding:0 max(4vw,16px) 30px;max-width:14
 <p><b>SAM</b>: what passes Fuse's four filters: aggregation, minimum bid, metering and telemetry, charger availability. Taxes and grid fees are costs from their start date, not filters.</p>
 <p><b>SOM</b>: Fuse as an aggregator for commercial fleets (vans, trucks, buses): 1 / 3 / 6% of their SAM in the low, base and high scenarios.</p>
 <p><b>Common parameters</b>: USD 1.13 per EUR (ECB 2025); FCR price EUR 8 / 12 / 16 per MW-h for the shared FCR Cooperation auction; aggregator fee 20 / 25 / 30%. Country data come from each country's Sources sheet (statistics agencies, grid operators and regulators); team estimates are marked [A] in the workbook.</p>
-<p><b>Carbon upside</b>: memo line at the EU ETS price (UK ETS for the UK), shown only when the toggle is on. It is not part of the TAM.</p></div></details>
+<p><b>Carbon upside</b>: memo at the EU ETS price (UK ETS for the UK), shown only when the toggle is on, as a line under the TAM card and a dashed segment on the TAM bars. It is not part of the TAM. For a vehicle type we split it with that type's share of V2G battery capacity, the same key as energy arbitrage, because avoided emissions follow the energy discharged.</p></div></details>
 </section>
 </main>
 <footer>Source: Team Europe combined V2G framework (Netherlands, Germany, France, United Kingdom, Denmark), December 2026. Lissette Diaz, Sandeep Kaur, Mandeep Kaur, Juliana Gyamfua and Dike Liu · ALY6400, Northeastern University.</footer>
@@ -97,6 +99,9 @@ let st={c:'ALL',s:'2',y:3,v:'ALL',carb:false};
 const VT={ALL:'All vehicles',COM:'Commercial fleets',light:'Light duty',vans:'Vans',trucks:'Trucks',buses:'Buses'};
 const VI={light:[0],vans:[1],trucks:[2],buses:[3],COM:[1,2,3],ALL:[0,1,2,3]};
 const G=(s,c,lvl)=>{if(st.v==='ALL')return D[s][c][lvl];const ks=st.v==='COM'?['vans','trucks','buses']:[st.v];const o={};ST.forEach(([k])=>{o[k]=[0,1,2,3].map(i=>ks.reduce((a,x)=>a+DC[s][c][x][lvl][k][i],0))});return o};
+const CBk=(s,c,y)=>{const full=D[s][c].carbon[y];if(st.v==='ALL')return full;const ks=st.v==='COM'?['vans','trucks','buses']:[st.v];
+ for(const k of ['arb','anc']){const all=['light','vans','trucks','buses'].reduce((a,x)=>a+DC[s][c][x].tam[k][y],0);if(all>0)return full*ks.reduce((a,x)=>a+DC[s][c][x].tam[k][y],0)/all}return 0};
+const cbt=(s,y,list)=>list.reduce((a,c)=>a+CBk(s,c,y),0);
 try{const v=JSON.parse(localStorage.getItem('v2gdash')||'null');if(v&&v.s)st=Object.assign(st,v)}catch(e){}
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -126,8 +131,8 @@ function render(){
  const pv=y>0?y-1:null;const ch=(a,b)=>pv===null||b===0?'':` · ×${(a/b).toFixed(1)} vs ${YR[pv]}`;
  const k=[['TAM',`$${m(T)}M`,`${VT[st.v]}${ch(T,tot('tam',s,pv??0,L))}`],['SAM',`$${m(SA)}M`,`${T?Math.round(SA/T*100):0}% of TAM passes the four filters`],
   ['SOM',`$${m(SO)}M`,`Range $${m(tot('som','1',y,L))}M – $${m(tot('som','3',y,L))}M (low–high)`,1],['V2G vehicles',V>=1e6?`${(V/1e6).toFixed(2)}M`:`${Math.round(V/1000)}k`,'Bidirectional and enrolled']];
- if(st.carb){const cb=L.reduce((a,c)=>a+D[s][c].carbon[y],0);k[0][2]=`+ $${m(cb)}M carbon upside (memo, not in TAM)`}
- $('kpis').innerHTML=k.map(([l,v,n,h])=>`<div class="card kpi${h?' hi':''}"><div class="l">${l} ${yr}</div><div class="v">${v}</div><div class="n">${esc(n)}</div></div>`).join('');
+ if(st.carb)k[0][4]=`+ $${m(cbt(s,y,L))}M carbon upside (memo, not in TAM)`;
+ $('kpis').innerHTML=k.map(([l,v,n,h,e])=>`<div class="card kpi${h?' hi':''}"><div class="l">${l} ${yr}</div><div class="v">${v}</div><div class="n">${esc(n)}</div>${e?`<div class="n cbn">${esc(e)}</div>`:''}</div>`).join('');
  // main chart
  if(st.c==='ALL'){
   $('m1t').textContent=`SOM ${yr} by country`;$('m1c').textContent=`USD million per year · ${sn} scenario · low–high range in brackets · click a country to open it`;
@@ -136,7 +141,7 @@ function render(){
   $('m1').className='bars';$('m1').innerHTML=rows.map(r=>{const w=Math.max(r.v/mx*72,0.4);return `<div class="b" data-c="${r.c}" data-tip="${esc(NM[r.c])} · ${yr} · ${sn}<br>SOM: $${m(r.v)}M<br>Low $${m(r.lo)}M · High $${m(r.hi)}M"><div class="nm">${esc(NM[r.c])}</div><div class="track"><div class="fill${r.c===top?' sel':''}" style="width:${w}%"></div><div class="val" style="left:calc(${w}% + 8px)">$${m(r.v)}M <span style="font-weight:400;color:var(--mut)">(${m(r.lo)}–${m(r.hi)})</span></div></div></div>`}).join('');
   $('m1').querySelectorAll('.b').forEach(b=>b.addEventListener('click',()=>{st.c=b.dataset.c;render()}));
  }else{
-  $('m1t').textContent='TAM by value stream, 2025–2040';$('m1c').textContent=`USD million per year · ${sn} scenario · selected year highlighted`;
+  $('m1t').textContent='TAM by value stream, 2025–2040';$('m1c').textContent=`USD million per year · ${sn} scenario · selected year highlighted${st.carb?' · dashed = carbon upside at ETS price, not in TAM':''}`;
   $('m1').className='fig';$('m1').innerHTML='<svg id="g"></svg>';drawCols();
  }
  // funnel
@@ -145,10 +150,10 @@ function render(){
  $('fun').innerHTML=fx.map(([k2,v,c],i)=>`<div class="f"><div class="k">${k2}</div><div><div class="fb" style="width:${T?Math.max(v/T*100,0):0}%;background:${c}" data-tip="${k2} ${yr}: $${m(v)}M">$${m(v)}M</div></div></div>${i?`<div class="p">${fx[i-1][1]?(v/fx[i-1][1]*100).toFixed(1):0}% of ${fx[i-1][0]}</div>`:''}`).join('');
  // streams by country
  $('s1t').textContent=st.c==='ALL'?`TAM ${yr} by value stream and country`:`${NM[st.c]}: TAM, SAM and SOM ${yr} by value stream`;
- $('s1c').textContent=`USD million per year · ${sn} scenario · carbon = 0 in every country`;
- const srows=st.c==='ALL'?CC.map(c=>[NM[c],G(s,c,'tam')]).sort((a,b)=>sum(b[1],y)-sum(a[1],y)):[['TAM',G(s,st.c,'tam')],['SAM',G(s,st.c,'sam')],['SOM',G(s,st.c,'som')]];
- const smx=Math.max(...srows.map(r=>sum(r[1],y)),1e-9);
- $('s1').innerHTML=srows.map(([n,o])=>{const t=sum(o,y);return `<div class="stk"><div class="nm" style="text-align:right">${esc(n)}</div><div class="bar" style="width:${t/smx*100}%">${ST.map(([k2,l,v])=>o[k2][y]>0?`<div style="flex:${o[k2][y]};background:var(${v})" data-tip="${esc(n)} · ${l}<br>$${m(o[k2][y])}M (${t?Math.round(o[k2][y]/t*100):0}%)"></div>`:'').join('')}</div><div class="t">$${m(t)}M</div></div>`}).join('');
+ $('s1c').textContent=`USD million per year · ${sn} scenario · ${st.carb?'dashed = carbon upside at ETS price, not in TAM':'carbon = 0 in every country'}`;
+ const srows=st.c==='ALL'?CC.map(c=>[NM[c],G(s,c,'tam'),st.carb?CBk(s,c,y):0]).sort((a,b)=>sum(b[1],y)-sum(a[1],y)):[['TAM',G(s,st.c,'tam'),st.carb?CBk(s,st.c,y):0],['SAM',G(s,st.c,'sam'),0],['SOM',G(s,st.c,'som'),0]];
+ const smx=Math.max(...srows.map(r=>sum(r[1],y)+r[2]),1e-9);
+ $('s1').innerHTML=srows.map(([n,o,cb])=>{const t=sum(o,y);return `<div class="stk"><div class="nm" style="text-align:right">${esc(n)}</div><div class="bar" style="width:${(t+cb)/smx*100}%">${ST.map(([k2,l,v])=>o[k2][y]>0?`<div style="flex:${o[k2][y]};background:var(${v})" data-tip="${esc(n)} · ${l}<br>$${m(o[k2][y])}M (${t?Math.round(o[k2][y]/t*100):0}%)"></div>`:'').join('')}${cb>0?`<div class="cb" style="flex:${cb}" data-tip="${esc(n)} · Carbon upside<br>$${m(cb)}M (memo, not in TAM)"></div>`:''}</div><div class="t">$${m(t)}M</div></div>`}).join('');
  // vehicles
  const vv=veh(s,y,L),vmx=Math.max(...vv,1);$('vcap').textContent=`${st.c==='ALL'?'Five countries':NM[st.c]} · ${yr} · ${sn} scenario`;
  $('veh').innerHTML=vv.map((v,i)=>`<div class="b" style="cursor:default" data-tip="${CL[i]}: ${v.toLocaleString('en-US')} vehicles"><div class="nm">${CL[i]}</div><div class="track"><div class="fill${(st.v==='ALL'?[1,2,3]:VI[st.v]).includes(i)?' sel':''}" style="width:${Math.max(v/vmx*80,0.4)}%"></div><div class="val" style="left:calc(${Math.max(v/vmx*80,0.4)}% + 8px)">${v>=1e6?(v/1e6).toFixed(2)+'M':v>=1000?Math.round(v/1000)+'k':v}</div></div></div>`).join('');
@@ -159,11 +164,12 @@ function render(){
  $('tab').innerHTML=hd+CC.map(c=>rowf(NM[c],[c],st.c===c?'sel':'')).join('')+rowf('Five countries',CC,st.c==='ALL'?'sel':'');
 }
 function drawCols(){const s=$('g');if(!s)return;const W=s.clientWidth,H=s.clientHeight,L=44,B=30,T=24,R=8,pw=W-L-R,ph=H-B-T,o=G(st.s,st.c,'tam');
- const tots=YR.map((_,i)=>sum(o,i)),mx=Math.max(...tots,1e-9)*1.1;const step=mx>150?50:mx>60?20:mx>20?5:mx>5?1:0.5;let g='';
+ const tots=YR.map((_,i)=>sum(o,i)),cbs=YR.map((_,i)=>st.carb?CBk(st.s,st.c,i):0),mx=Math.max(...tots.map((t,i)=>t+cbs[i]),1e-9)*1.1;const step=mx>150?50:mx>60?20:mx>20?5:mx>5?1:0.5;let g='';
  for(let t=0;t<=mx;t+=step){const yy=T+ph-ph*t/mx;g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line)"/>${W>520?`<text x="${L-8}" y="${yy+4}" text-anchor="end" font-size="12" fill="var(--mut)">${+t.toFixed(1)}</text>`:''}`}
  const slot=pw/4,bw=Math.min(slot*0.55,90);
  YR.forEach((yr,i)=>{const x=L+i*slot+(slot-bw)/2;let yb=T+ph;ST.forEach(([k,l,v])=>{const h=ph*o[k][i]/mx;if(h>0.4){g+=`<rect x="${x}" y="${yb-h}" width="${bw}" height="${Math.max(h-2,0.4)}" fill="var(${v})" opacity="${i===st.y?1:0.45}" data-tip="${yr} · ${l}<br>$${m(o[k][i])}M"/>`}yb-=h});
-  g+=`<text x="${x+bw/2}" y="${T+ph+20}" text-anchor="middle" font-size="14" font-weight="${i===st.y?700:400}" fill="var(--ink)">${yr}</text><text x="${x+bw/2}" y="${yb-7}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">$${m(tots[i])}M</text>`});
+  if(cbs[i]>0){const h=ph*cbs[i]/mx;if(h>0.4){g+=`<rect x="${x+1}" y="${yb-h+1}" width="${bw-2}" height="${Math.max(h-2,0.4)}" fill="var(--line)" fill-opacity="${i===st.y?0.6:0.3}" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 4" data-tip="${yr} · Carbon upside<br>$${m(cbs[i])}M (memo, not in TAM)"/>`;if(h>22&&bw>44)g+=`<text x="${x+bw/2}" y="${yb-h/2+5}" text-anchor="middle" font-size="12" fill="var(--mut)" pointer-events="none">+$${m(cbs[i])}M</text>`}}
+  g+=`<text x="${x+bw/2}" y="${T+ph+20}" text-anchor="middle" font-size="14" font-weight="${i===st.y?700:400}" fill="var(--ink)">${yr}</text><text x="${x+bw/2}" y="${yb-ph*cbs[i]/mx-7}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">$${m(tots[i])}M</text>`});
  s.innerHTML=g}
 const ro=new ResizeObserver(()=>{if(st.c!=='ALL')drawCols()});ro.observe(document.body);
 const tip=$('tip');document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.style.opacity=0;return}tip.innerHTML=t.dataset.tip;tip.style.opacity=1;
